@@ -8,6 +8,7 @@ class AuthForm extends StatefulWidget {
     required this.intent,
     required this.email,
     required this.password,
+    required this.statusCode,
     required this.onIntent,
     required this.onEmail,
     required this.onPassword,
@@ -19,6 +20,7 @@ class AuthForm extends StatefulWidget {
   final AuthIntent intent;
   final String email;
   final String password;
+  final int? statusCode;
   final ValueChanged<AuthIntent> onIntent;
   final ValueChanged<String> onEmail;
   final ValueChanged<String> onPassword;
@@ -86,119 +88,110 @@ class _AuthFormState extends State<AuthForm> {
     final showPassword = widget.intent != AuthIntent.resetPassword;
     final showSocial = widget.intent != AuthIntent.resetPassword;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final inset = MediaQuery.viewInsetsOf(context).bottom;
-        final minHeight = (constraints.maxHeight - 48 - inset).clamp(
-          0.0,
-          double.infinity,
-        );
-
-        return SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(28, 24, 28, 24 + inset),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minHeight),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 400),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(_title, style: theme.textTheme.headlineMedium),
-                    const SizedBox(height: 28),
-                    TextField(
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: showPassword
-                          ? TextInputAction.next
-                          : TextInputAction.done,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'E-mail'),
-                      onChanged: widget.onEmail,
-                      onSubmitted: showPassword
-                          ? null
-                          : (_) => widget.onSubmit(),
-                    ),
-                    if (showPassword) ...[
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: _password,
-                        focusNode: _passwordFocus,
-                        obscureText: true,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.password],
-                        decoration: const InputDecoration(labelText: 'Senha'),
-                        onChanged: widget.onPassword,
-                        onSubmitted: (_) => widget.onSubmit(),
-                      ),
-                    ],
-                    const SizedBox(height: 24),
-                    FilledButton(
-                      onPressed: widget.onSubmit,
-                      child: Text(_submitLabel),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        for (final link in _links)
-                          TextButton(
-                            onPressed: () => widget.onIntent(link.intent),
-                            child: Text(link.label),
-                          ),
-                      ],
-                    ),
-                    if (showSocial) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Divider(color: scheme.outlineVariant),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(
-                              'ou',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                color: scheme.outline,
-                              ),
-                            ),
-                          ),
-                          Expanded(
-                            child: Divider(color: scheme.outlineVariant),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          for (final social in AuthSocial.values) ...[
-                            if (social != AuthSocial.google)
-                              const SizedBox(width: 8),
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: () => widget.onSocial(social),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(social.label),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ],
-                  ],
-                ),
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_title, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 28),
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: showPassword
+              ? TextInputAction.next
+              : TextInputAction.done,
+          autofillHints: const [AutofillHints.email],
+          decoration: const InputDecoration(labelText: 'E-mail'),
+          onChanged: widget.onEmail,
+          onSubmitted: showPassword ? null : (_) => widget.onSubmit(),
+        ),
+        if (showPassword) ...[
+          const SizedBox(height: 16),
+          TextField(
+            controller: _password,
+            focusNode: _passwordFocus,
+            obscureText: true,
+            textInputAction: TextInputAction.done,
+            autofillHints: const [AutofillHints.password],
+            decoration: const InputDecoration(labelText: 'Senha'),
+            onChanged: widget.onPassword,
+            onSubmitted: (_) => widget.onSubmit(),
+          ),
+        ],
+        const SizedBox(height: 24),
+        FilledButton(onPressed: widget.onSubmit, child: Text(_submitLabel)),
+        if (_statusMessage != null) ...[
+          const SizedBox(height: 16),
+          Text(
+            _statusMessage!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: (widget.statusCode ?? 0) >= 400
+                  ? scheme.error
+                  : scheme.onSurfaceVariant,
             ),
           ),
-        );
-      },
+        ],
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final link in _links)
+              TextButton(
+                onPressed: () => widget.onIntent(link.intent),
+                child: Text(link.label),
+              ),
+          ],
+        ),
+        if (showSocial) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(child: Divider(color: scheme.outlineVariant)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'ou',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.outline,
+                  ),
+                ),
+              ),
+              Expanded(child: Divider(color: scheme.outlineVariant)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              for (final social in AuthSocial.values) ...[
+                if (social != AuthSocial.google) const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () => widget.onSocial(social),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(social.label),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ],
     );
   }
+
+  String? get _statusMessage => switch (widget.statusCode) {
+    null || 200 || 201 => null,
+    400 => widget.intent == AuthIntent.resetPassword
+        ? 'Informe um e-mail válido.'
+        : 'E-mail ou senha inválidos.',
+    202 => 'Instruções enviadas para o e-mail informado.',
+    501 => 'Login social ainda não está disponível.',
+    _ => 'Não foi possível continuar.',
+  };
 
   String get _title => switch (widget.intent) {
     AuthIntent.signIn => 'Bem-vindo',

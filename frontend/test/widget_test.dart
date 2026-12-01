@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:otzar/Controller/auth_controller/auth_session_controller.dart';
@@ -11,33 +10,13 @@ void main() {
     SharedPreferences.setMockInitialValues({});
 
     await tester.pumpWidget(const ProviderScope(child: StartWidget()));
-    await tester.pump(const Duration(milliseconds: 1700));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
+    expect(find.text('Otzar'), findsOneWidget);
     expect(find.text('Bem-vindo'), findsOneWidget);
     expect(find.text('Entrar'), findsOneWidget);
-  });
-
-  testWidgets('sair da senha com mais de 3 caracteres completa o código', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-
-    await tester.pumpWidget(const ProviderScope(child: StartWidget()));
-    await tester.pump(const Duration(milliseconds: 1300));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-
-    await tester.enterText(find.widgetWithText(TextField, 'Senha'), '1234');
-    await tester.pump();
-
+    expect(find.textContaining('auth.js'), findsNothing);
     expect(find.textContaining('await otzar.signIn'), findsNothing);
-
-    FocusManager.instance.primaryFocus?.unfocus();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 200));
-
-    expect(find.textContaining('await otzar.signIn'), findsOneWidget);
   });
 
   testWidgets('com sessão inicia na seção Projetos', (tester) async {

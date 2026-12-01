@@ -3,8 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:otzar/Controller/auth_controller/auth_controller.dart';
 import 'package:otzar/Controller/auth_controller/auth_session_controller.dart';
 import 'package:otzar/Model/auth_model/auth_model.dart';
-import 'package:otzar/View/auth_view/auth_componentes/auth_code_snippet.dart';
-
 void main() {
   late ProviderContainer container;
 
@@ -79,7 +77,7 @@ void main() {
     expect(container.read(authSessionProvider), isNull);
   });
 
-  test('sair da senha com mais de 3 caracteres completa a segunda metade', () {
+  test('editar a senha marca o foco e sair do campo desmarca', () {
     final notifier = controller();
     notifier.setPassword('1234');
 
@@ -87,26 +85,7 @@ void main() {
 
     notifier.unfocusPassword();
 
-    final state = container.read(authControllerProvider);
-    final progress = AuthCodeSnippet.passwordRevealProgress(
-      length: state.password.length,
-      focused: state.passwordFocused,
-    );
-
-    expect(state.passwordFocused, isFalse);
-    expect(progress, 1);
-
-    notifier.setPassword('123');
-
-    final editing = container.read(authControllerProvider);
-    expect(editing.passwordFocused, isTrue);
-    expect(
-      AuthCodeSnippet.passwordRevealProgress(
-        length: editing.password.length,
-        focused: editing.passwordFocused,
-      ),
-      lessThan(1),
-    );
+    expect(container.read(authControllerProvider).passwordFocused, isFalse);
   });
 
   test('editar o e-mail depois do sucesso cancela a sessão pendente', () async {

@@ -18,7 +18,8 @@ enum AuthSocial {
 
 /// Resultado de uma tentativa de autenticação.
 ///
-/// [statusCode] é o único feedback exibido na jornada (linha `// status:`).
+/// [statusCode] define a mensagem discreta do formulário quando a tentativa
+/// não entra no shell.
 /// [session] existe apenas quando a tentativa libera a entrada no shell.
 class AuthResultModel {
   const AuthResultModel({required this.statusCode, this.session});

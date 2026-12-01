@@ -19,9 +19,6 @@ class AuthFormState {
   final String password;
 
   /// Verdadeiro enquanto a senha está sendo editada.
-  ///
-  /// Volta a falso quando o campo perde o foco, para a segunda metade do
-  /// snippet poder ser revelada por inteiro.
   final bool passwordFocused;
   final int? statusCode;
 

@@ -6,11 +6,10 @@ import 'package:otzar/Controller/auth_controller/auth_controller.dart';
 import 'package:otzar/Model/auth_model/auth_model.dart';
 import 'package:otzar/View/auth_view/auth_componentes/auth_form.dart';
 import 'package:otzar/View/auth_view/auth_componentes/auth_stage.dart';
-import 'package:otzar/src/theme/app_breakpoints.dart';
 import 'package:otzar/src/theme/app_text_theme.dart';
 import 'package:otzar/src/theme/app_theme.dart';
 
-/// Jornada de entrada: splash da marca e, em seguida, o formulário.
+/// Jornada de entrada: a marca aparece no centro e sobe até o formulário.
 class AuthPage extends ConsumerStatefulWidget {
   const AuthPage({super.key});
 
@@ -22,7 +21,6 @@ class _AuthPageState extends ConsumerState<AuthPage>
     with TickerProviderStateMixin {
   static const _splash = Duration(milliseconds: 1300);
   static const _fade = Duration(milliseconds: 400);
-  static const _word = AuthBrandMark.text;
 
   late final AnimationController _entrance;
   late final AnimationController _flight;
@@ -121,21 +119,13 @@ class _AuthPageState extends ConsumerState<AuthPage>
                     child: AuthBrandMark(key: _lettersKey),
                   )
                 else if (!showBrand)
-                  Center(child: _writingMark()),
+                  Center(child: _appearingMark()),
               ],
             );
           },
         ),
       ),
     );
-  }
-
-  double get _elapsedMs => _entrance.value * _splash.inMilliseconds;
-
-  double get _splashT {
-    final t = (_elapsedMs / _splash.inMilliseconds).clamp(0.0, 1.0);
-
-    return Curves.easeOutCubic.transform(t);
   }
 
   void _queueFlight() {
@@ -197,54 +187,12 @@ class _AuthPageState extends ConsumerState<AuthPage>
     return topLeft & target.size;
   }
 
-  Widget _writingMark() {
-    final showCaret = !_entrance.isCompleted && _showCaret;
+  Widget _appearingMark() {
+    final opacity = Curves.easeOutCubic.transform(_entrance.value);
 
-    if (_visibleWord != _word) {
-      return _SplashMark(visible: _visibleWord, showCaret: showCaret);
-    }
-
-    return AuthBrandMark(key: _lettersKey, showCaret: showCaret);
-  }
-
-  String get _visibleWord {
-    if (_splashT <= 0 || _word.isEmpty) {
-      return '';
-    }
-
-    // ceil inclui a última letra antes do progresso chegar a 1. Com floor,
-    // o "r" só aparecia no instante em que o formulário substituía o splash.
-    final count = (_splashT * _word.length).ceil().clamp(0, _word.length);
-
-    return _word.substring(0, count);
-  }
-
-  bool get _showCaret => _elapsedMs.round() % 1000 < 560;
-}
-
-class _SplashMark extends StatelessWidget {
-  const _SplashMark({required this.visible, required this.showCaret});
-
-  final String visible;
-  final bool showCaret;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = AuthBrandMark.styleOf(context);
-
-    return Text.rich(
-      TextSpan(
-        style: style,
-        children: [
-          TextSpan(text: visible),
-          if (showCaret)
-            TextSpan(
-              text: '|',
-              style: style?.copyWith(color: theme.colorScheme.primary),
-            ),
-        ],
-      ),
+    return Opacity(
+      opacity: opacity,
+      child: AuthBrandMark(key: _lettersKey),
     );
   }
 }
@@ -274,52 +222,49 @@ class _AuthLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return LayoutBuilder(
       builder: (context, constraints) {
-        final desktop = constraints.maxWidth >= AppBreakpoints.medium;
-        final stage = AuthStage(
-          email: form.email,
-          password: form.password,
-          passwordFocused: form.passwordFocused,
-          statusCode: form.statusCode,
-          compact: !desktop,
-          brandSlotKey: brandSlotKey,
-          showBrand: showBrand,
-        );
-        final fields = AuthForm(
-          intent: form.intent,
-          email: form.email,
-          password: form.password,
-          onIntent: onIntent,
-          onEmail: onEmail,
-          onPassword: onPassword,
-          onPasswordUnfocused: onPasswordUnfocused,
-          onSubmit: onSubmit,
-          onSocial: onSocial,
+        final inset = MediaQuery.viewInsetsOf(context).bottom;
+        final minHeight = (constraints.maxHeight - 48 - inset).clamp(
+          0.0,
+          double.infinity,
         );
 
-        if (desktop) {
-          return Row(
-            children: [
-              Expanded(child: stage),
-              VerticalDivider(width: 1, color: scheme.outlineVariant),
-              Expanded(child: fields),
-            ],
-          );
-        }
-
-        final stageHeight = (constraints.maxHeight * 0.32)
-            .clamp(150.0, 220.0)
-            .toDouble();
-
-        return Column(
-          children: [
-            SizedBox(height: stageHeight, child: stage),
-            Divider(height: 1, color: scheme.outlineVariant),
-            Expanded(child: fields),
-          ],
+        return SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(28, 24, 28, 24 + inset),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: Opacity(
+                        opacity: showBrand ? 1 : 0,
+                        child: AuthBrandMark(key: brandSlotKey),
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+                    AuthForm(
+                      intent: form.intent,
+                      email: form.email,
+                      password: form.password,
+                      statusCode: form.statusCode,
+                      onIntent: onIntent,
+                      onEmail: onEmail,
+                      onPassword: onPassword,
+                      onPasswordUnfocused: onPasswordUnfocused,
+                      onSubmit: onSubmit,
+                      onSocial: onSocial,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         );
       },
     );
